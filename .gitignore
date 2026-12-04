@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Secretos del firmware
+firmware/**/secretos.h

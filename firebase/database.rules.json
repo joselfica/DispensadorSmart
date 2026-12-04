@@ -1,0 +1,82 @@
+{
+  "rules": {
+    "roles": {
+      ".read": "auth != null && (root.child('roles').child(auth.uid).child('rol').val() === 'usuario' || root.child('roles').child(auth.uid).child('rol').val() === 'admin')",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "dispensador": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).exists()",
+      "comando": {
+        ".write": "auth != null && (root.child('roles').child(auth.uid).child('rol').val() === 'usuario' || root.child('roles').child(auth.uid).child('rol').val() === 'admin')",
+        ".validate": "newData.hasChildren(['id','tipo','gramos','ts','uid','firma'])",
+        "id": {
+          ".validate": "newData.isString() && newData.val().length <= 64"
+        },
+        "tipo": {
+          ".validate": "newData.val() === 'DISPENSAR' || newData.val() === 'ESTADO'"
+        },
+        "gramos": {
+          ".validate": "newData.val() === 0 || (newData.val() === 30 || newData.val() === 50 || newData.val() === 100)"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "uid": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "firma": {
+          ".validate": "newData.isString() && newData.val().length === 64"
+        },
+        "$otro": {
+          ".validate": false
+        }
+      },
+      "horarios": {
+        ".write": "auth != null && (root.child('roles').child(auth.uid).child('rol').val() === 'usuario' || root.child('roles').child(auth.uid).child('rol').val() === 'admin')",
+        "$id": {
+          ".validate": "newData.hasChildren(['hora','dias','gramos','activo','firma'])",
+          "hora": {
+            ".validate": "newData.isString() && newData.val().matches(/^([01][0-9]|2[0-3]):[0-5][0-9]$/)"
+          },
+          "dias": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 127"
+          },
+          "gramos": {
+            ".validate": "(newData.val() === 30 || newData.val() === 50 || newData.val() === 100)"
+          },
+          "activo": {
+            ".validate": "newData.isBoolean()"
+          },
+          "firma": {
+            ".validate": "newData.isString() && newData.val().length === 64"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        }
+      },
+      "config": {
+        ".write": "auth != null && root.child('roles').child(auth.uid).child('rol').val() === 'admin'",
+        "habilitado": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$otro": {
+          ".validate": false
+        }
+      },
+      "telemetria": {
+        ".write": "auth != null && root.child('roles').child(auth.uid).child('rol').val() === 'dispositivo'"
+      },
+      "respuesta": {
+        ".write": "auth != null && root.child('roles').child(auth.uid).child('rol').val() === 'dispositivo'"
+      },
+      "eventos": {
+        "$id": {
+          ".write": "(auth != null && root.child('roles').child(auth.uid).child('rol').val() === 'dispositivo') || (auth != null && (root.child('roles').child(auth.uid).child('rol').val() === 'usuario' || root.child('roles').child(auth.uid).child('rol').val() === 'admin') && !newData.exists())"
+        }
+      }
+    }
+  }
+}

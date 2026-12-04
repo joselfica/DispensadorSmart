@@ -28,6 +28,7 @@ class AdminActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_admin)
 
+        respetarBarrasDelSistema()
         rtdb = FirebaseDatabase.getInstance().getReference("dispensador")
         db = FirebaseFirestore.getInstance()
 
@@ -40,18 +41,19 @@ class AdminActivity : AppCompatActivity() {
         adapterUsuarios = ArrayAdapter(this, R.layout.item_lista_tarjeta, listaVisualUsuarios)
         lvUsuarios.adapter = adapterUsuarios
 
-        // RF-07: Cargar estado actual y permitir cambiarlo
-        rtdb.child("estado").get().addOnSuccessListener { snapshot ->
-            val estado = snapshot.getValue(String::class.java) ?: "Desconectado"
-            swEstadoDispensador.isChecked = (estado == "En línea")
-            swEstadoDispensador.text = "Estado actual: $estado"
+        // RF-07: habilitar o deshabilitar el equipo (el estado "En línea" lo informa el ESP32)
+        rtdb.child("config").child("habilitado").get().addOnSuccessListener { snapshot ->
+            mostrarHabilitado(snapshot.getValue(Boolean::class.java) ?: true)
         }
 
-        swEstadoDispensador.setOnCheckedChangeListener { _, isChecked ->
-            val nuevoEstado = if (isChecked) "En línea" else "Desconectado"
-            rtdb.child("estado").setValue(nuevoEstado)
-            swEstadoDispensador.text = "Estado actual: $nuevoEstado"
-            Toast.makeText(this, "Dispensador cambiado a: $nuevoEstado", Toast.LENGTH_SHORT).show()
+        swEstadoDispensador.setOnCheckedChangeListener { vista, isChecked ->
+            if (!vista.isPressed) return@setOnCheckedChangeListener  // cambio hecho por la app
+            rtdb.child("config").child("habilitado").setValue(isChecked)
+                .addOnSuccessListener { mostrarHabilitado(isChecked) }
+                .addOnFailureListener {
+                    mostrarHabilitado(!isChecked)
+                    Toast.makeText(this, "No tienes permiso o no hay conexión", Toast.LENGTH_SHORT).show()
+                }
         }
 
         // RF-07: Acceso a ajustes de red del teléfono
@@ -96,6 +98,11 @@ class AdminActivity : AppCompatActivity() {
         btnVolverAdmin.setOnClickListener { finish() }
     }
 
+    private fun mostrarHabilitado(habilitado: Boolean) {
+        swEstadoDispensador.isChecked = habilitado
+        swEstadoDispensador.text = if (habilitado) "Dispensador habilitado" else "Dispensador deshabilitado"
+    }
+
     private fun cargarUsuarios() {
         db.collection("usuarios").get().addOnSuccessListener { documentos ->
             listaCorreos.clear()
@@ -118,8 +125,8 @@ class AdminActivity : AppCompatActivity() {
     private fun cargarResumenActividad() {
         db.collection("historial").get().addOnSuccessListener { docs ->
             val totalDispensados = docs.size()
-            db.collection("horarios").get().addOnSuccessListener { horariosDocs ->
-                val totalHorarios = horariosDocs.size()
+            rtdb.child("horarios").get().addOnSuccessListener { horarios ->
+                val totalHorarios = horarios.childrenCount
 
                 // Consultar los últimos 3 eventos de bloqueos/desbloqueos
                 db.collection("auditoria_seguridad")

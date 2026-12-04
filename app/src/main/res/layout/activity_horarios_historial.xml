@@ -74,12 +74,10 @@
                     android:background="@drawable/bg_input"
                     android:layout_marginBottom="10dp" />
 
-                <EditText
-                    android:id="@+id/etDiasHorario"
+                <Spinner
+                    android:id="@+id/spDiasHorario"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
-                    android:hint="Días (ej. Lunes a Viernes)"
-                    android:inputType="text"
                     android:background="@drawable/bg_input"
                     android:layout_marginBottom="10dp" />
 
@@ -113,7 +111,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="HORARIOS (TOCA PARA ACTIVAR/PAUSAR)"
+                    android:text="HORARIOS (TOCA: PAUSAR · MANTÉN: ELIMINAR)"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.06"

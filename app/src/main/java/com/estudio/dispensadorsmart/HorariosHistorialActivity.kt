@@ -3,8 +3,14 @@ package com.estudio.dispensadorsmart
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.*
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import kotlin.math.ceil
 
@@ -13,7 +19,7 @@ class HorariosHistorialActivity : AppCompatActivity() {
     private lateinit var db: FirebaseFirestore
 
     private lateinit var etHoraHorario: EditText
-    private lateinit var etDiasHorario: EditText
+    private lateinit var spDiasHorario: Spinner
     private lateinit var spPorcionHorario: Spinner
     private lateinit var btnGuardarHorario: Button
     private lateinit var lvHorarios: ListView
@@ -24,8 +30,14 @@ class HorariosHistorialActivity : AppCompatActivity() {
     private lateinit var tvPaginaActual: TextView
     private lateinit var btnVolverHorarios: Button
 
-    private val idsHorarios = ArrayList<String>()
-    private val estadosHorarios = ArrayList<Boolean>()
+    private val horarios = ArrayList<Horario>()
+    private lateinit var local: HistorialLocalDb
+    private lateinit var sincronizador: Sincronizador
+    private var conectadoNube = false
+    private var escuchaConexion: ValueEventListener? = null
+    private var escuchaHorarios: ValueEventListener? = null
+    private var escuchaHistorial: ListenerRegistration? = null
+    private val base = FirebaseDatabase.getInstance()
     private val listaVisualHorarios = ArrayList<String>()
     private lateinit var adapterHorarios: ArrayAdapter<String>
 
@@ -38,10 +50,13 @@ class HorariosHistorialActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_horarios_historial)
 
+        respetarBarrasDelSistema()
         db = FirebaseFirestore.getInstance()
+        local = HistorialLocalDb(this)
+        sincronizador = Sincronizador(this)
 
         etHoraHorario = findViewById(R.id.etHoraHorario)
-        etDiasHorario = findViewById(R.id.etDiasHorario)
+        spDiasHorario = findViewById(R.id.spDiasHorario)
         spPorcionHorario = findViewById(R.id.spPorcionHorario)
         btnGuardarHorario = findViewById(R.id.btnGuardarHorario)
         lvHorarios = findViewById(R.id.lvHorarios)
@@ -58,43 +73,53 @@ class HorariosHistorialActivity : AppCompatActivity() {
         adapterHorarios = ArrayAdapter(this, android.R.layout.simple_list_item_1, listaVisualHorarios)
         lvHorarios.adapter = adapterHorarios
 
-        // Guardar horario
-        btnGuardarHorario.setOnClickListener {
-            val hora = etHoraHorario.text.toString().trim()
-            val dias = etDiasHorario.text.toString().trim()
-            val porcion = spPorcionHorario.selectedItem.toString()
+        val opcionesDias = arrayOf("Todos los días", "Lunes a viernes", "Fin de semana")
+        val valoresDias = intArrayOf(127, 31, 96)  // un bit por dia, lunes = 1
+        spDiasHorario.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, opcionesDias)
 
-            if (hora.isEmpty() || dias.isEmpty()) {
-                Toast.makeText(this, "Ingresa hora y días", Toast.LENGTH_SHORT).show()
+        // Guardar horario: primero en el telefono, luego en la nube
+        btnGuardarHorario.setOnClickListener {
+            val texto = etHoraHorario.text.toString().trim()
+            if (!Regex("^([01]?\\d|2[0-3]):[0-5]\\d$").matches(texto)) {
+                Toast.makeText(this, "Hora inválida. Usa el formato 08:30", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-
-            val nuevoHorario = hashMapOf(
-                "hora" to hora,
-                "dias" to dias,
-                "porcion" to porcion,
-                "activo" to true
-            )
-
-            db.collection("horarios").add(nuevoHorario).addOnSuccessListener {
-                etHoraHorario.setText("")
-                etDiasHorario.setText("")
-                Toast.makeText(this, "Horario guardado", Toast.LENGTH_SHORT).show()
-                cargarHorarios()
+            if (horarios.size >= 10) {
+                Toast.makeText(this, "Máximo 10 horarios", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
+            val horario = Horario(
+                id = Protocolo.nuevoId("h"),
+                hora = texto.padStart(5, '0'),
+                dias = valoresDias[spDiasHorario.selectedItemPosition],
+                gramos = spPorcionHorario.selectedItem.toString().substringBefore("g").toInt(),
+                activo = true
+            )
+            local.guardarHorario(horario)
+            etHoraHorario.setText("")
+            aplicarCambio()
         }
 
         // Activar o pausar horario al tocarlo
         lvHorarios.setOnItemClickListener { _, _, position, _ ->
-            val docId = idsHorarios[position]
-            val nuevoEstado = !estadosHorarios[position]
+            val horario = horarios[position]
+            local.guardarHorario(horario.copy(activo = !horario.activo))
+            aplicarCambio()
+        }
 
-            db.collection("horarios").document(docId).update("activo", nuevoEstado)
-                .addOnSuccessListener {
-                    val texto = if (nuevoEstado) "activado" else "pausado"
-                    Toast.makeText(this, "Horario $texto", Toast.LENGTH_SHORT).show()
-                    cargarHorarios()
+        // Mantener presionado para eliminar
+        lvHorarios.setOnItemLongClickListener { _, _, position, _ ->
+            val horario = horarios[position]
+            AlertDialog.Builder(this)
+                .setTitle("Eliminar horario")
+                .setMessage("¿Eliminar el horario de las ${horario.hora}?")
+                .setPositiveButton("Eliminar") { _, _ ->
+                    local.guardarHorario(horario, borrado = true)
+                    aplicarCambio()
                 }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            true
         }
 
         // Botones de paginación
@@ -113,35 +138,73 @@ class HorariosHistorialActivity : AppCompatActivity() {
             }
         }
 
-        cargarHorarios()
-        cargarHistorialPaginado()
-
         btnVolverHorarios.setOnClickListener { finish() }
     }
 
-    private fun cargarHorarios() {
-        db.collection("horarios").get().addOnSuccessListener { documentos ->
-            idsHorarios.clear()
-            estadosHorarios.clear()
-            listaVisualHorarios.clear()
+    override fun onStart() {
+        super.onStart()
+        mostrarHorarios()
+        cargarHistorialPaginado()
 
-            for (doc in documentos) {
-                val hora = doc.getString("hora") ?: "--:--"
-                val dias = doc.getString("dias") ?: ""
-                val porcion = doc.getString("porcion") ?: ""
-                val activo = doc.getBoolean("activo") ?: true
-                val estadoStr = if (activo) "ACTIVO" else "PAUSADO"
-
-                idsHorarios.add(doc.id)
-                estadosHorarios.add(activo)
-                listaVisualHorarios.add("$hora | $dias | $porcion [$estadoStr]")
+        escuchaConexion = base.getReference(".info/connected").addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                conectadoNube = snapshot.getValue(Boolean::class.java) ?: false
+                if (conectadoNube) sincronizador.enviarPendientes { mostrarHorarios() }
             }
-            adapterHorarios.notifyDataSetChanged()
+
+            override fun onCancelled(error: DatabaseError) {}
+        })
+
+        escuchaHorarios = base.getReference("dispensador/horarios").addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                if (!conectadoNube) return  // sin conexion manda la copia local
+                val servidor = snapshot.children.mapNotNull { s ->
+                    Horario(
+                        id = s.key ?: return@mapNotNull null,
+                        hora = s.child("hora").getValue(String::class.java) ?: return@mapNotNull null,
+                        dias = s.child("dias").getValue(Int::class.java) ?: return@mapNotNull null,
+                        gramos = s.child("gramos").getValue(Int::class.java) ?: return@mapNotNull null,
+                        activo = s.child("activo").getValue(Boolean::class.java) ?: false
+                    )
+                }
+                local.reemplazarDesdeServidor(servidor)
+                mostrarHorarios()
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        })
+    }
+
+    override fun onStop() {
+        super.onStop()
+        escuchaConexion?.let { base.getReference(".info/connected").removeEventListener(it) }
+        escuchaHorarios?.let { base.getReference("dispensador/horarios").removeEventListener(it) }
+        escuchaHistorial?.remove()
+    }
+
+    private fun aplicarCambio() {
+        mostrarHorarios()
+        if (conectadoNube) {
+            sincronizador.enviarPendientes { mostrarHorarios() }
+        } else {
+            Toast.makeText(this, "Sin conexión: se guardó y se enviará al reconectar", Toast.LENGTH_LONG).show()
         }
     }
 
+    private fun mostrarHorarios() {
+        horarios.clear()
+        listaVisualHorarios.clear()
+        for ((h, pendiente) in local.horarios()) {
+            val estado = if (h.activo) "ACTIVO" else "PAUSADO"
+            val aviso = if (pendiente) " · por sincronizar" else ""
+            horarios.add(h)
+            listaVisualHorarios.add("${h.hora} | ${h.textoDias} | ${h.gramos}g [$estado]$aviso")
+        }
+        adapterHorarios.notifyDataSetChanged()
+    }
+
     private fun cargarHistorialPaginado() {
-        db.collection("historial")
+        escuchaHistorial = db.collection("historial")
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { documentos, error ->
                 if (error != null || documentos == null) {
@@ -152,6 +215,7 @@ class HorariosHistorialActivity : AppCompatActivity() {
                 todosLosRegistros.clear()
                 var totalGramos = 0
                 val totalEventos = documentos.size()
+                var entregados = 0
 
                 if (totalEventos == 0) {
                     tvTotalHistorial.text = "📊 Total: 0 dispensados (0g acumulados)"
@@ -166,6 +230,7 @@ class HorariosHistorialActivity : AppCompatActivity() {
 
                     val gramos = cantidad.substringBefore("g").trim().toIntOrNull() ?: 0
                     totalGramos += gramos
+                    if (gramos > 0) entregados++
 
                     val numero = totalEventos - index
                     val textoTarjeta = "#$numero  •  $fechaHora\nCantidad: $cantidad\nOrigen: $origen"
@@ -173,7 +238,7 @@ class HorariosHistorialActivity : AppCompatActivity() {
                 }
 
                 // Resumen global siempre visible
-                tvTotalHistorial.text = "📊 Total: $totalEventos dispensados  |  ${totalGramos}g servidos"
+                tvTotalHistorial.text = "📊 Total: $entregados dispensados  |  ${totalGramos}g servidos"
 
                 // Reiniciar a página 1 al recibir datos nuevos y dibujar
                 paginaActual = 1

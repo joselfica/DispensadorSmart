@@ -75,6 +75,15 @@
                     android:textStyle="bold"
                     android:textColor="#0F172A"
                     android:layout_marginTop="2dp" />
+
+                <TextView
+                    android:id="@+id/tvNivelAlimento"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Depósito: sin datos todavía"
+                    android:textSize="13sp"
+                    android:textColor="#64748B"
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
 
             <!-- Badge / Píldora de estado -->
@@ -140,6 +149,18 @@
                     android:letterSpacing="0.04"
                     android:textColor="#FFFFFF"
                     android:background="@drawable/bg_boton_primario"
+                    android:enabled="false" />
+
+                <Button
+                    android:id="@+id/btnConsultar"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="CONSULTAR SENSOR"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#0F766E"
+                    android:background="@drawable/bg_boton_outline"
+                    android:layout_marginTop="10dp"
                     android:enabled="false" />
             </LinearLayout>
 
