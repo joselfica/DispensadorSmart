@@ -1,51 +1,24 @@
 # 🐾 Dispensador Smart
 
-App Android (Kotlin + XML) y firmware ESP32 para un dispensador de alimento de mascotas controlado por Wi-Fi mediante Firebase.
-
-## Componentes
-ESP32 DevKit V1 · HC-SR04 (con divisor 1 kΩ / 2 kΩ en ECHO) · Servo SG90 · RTC MH (DS1302)
-
-| ESP32 | Conexión |
-| :--- | :--- |
-| VIN (5 V) | VCC HC-SR04 y servo |
-| 3V3 | VCC RTC |
-| GND | GND común |
-| GPIO 13 | Señal servo |
-| GPIO 26 | TRIG |
-| GPIO 27 | ECHO a través del divisor |
-| GPIO 32 / 33 / 25 | RTC CLK / DAT / RST |
-
-## Puesta en marcha
-
-### 1. Firebase
-1. En Authentication crea un usuario **exclusivo para el dispositivo**.
-2. En Realtime Database crea el nodo `roles` (usa el UID de Authentication):
-   ```json
-   {
-     "UID_ADMIN":       { "rol": "admin",       "alias": "Admin" },
-     "UID_USUARIO":     { "rol": "usuario",     "alias": "Usuario" },
-     "UID_DISPOSITIVO": { "rol": "dispositivo" }
-   }
-   ```
-3. Publica `firebase/database.rules.json` en Realtime Database → Reglas.
-
-### 2. ESP32
-1. Instala en Arduino IDE el paquete **esp32** y las bibliotecas **ArduinoJson 7**, **ESP32Servo** y **Rtc by Makuna**.
-2. En `firmware/dispensador_esp32/` copia `secretos.ejemplo.h` como `secretos.h` y complétalo.
-3. Placa "ESP32 Dev Module", Verify, Upload. Monitor serie a 115200 con "Nueva línea".
-
-### 3. App
-Agrega en `local.properties` la misma clave del dispositivo (32 caracteres o más, sin comillas):
-```
-CLAVE_FIRMA=tu_clave_larga_y_aleatoria
-```
+Dispensador inteligente de alimento para mascotas. Una aplicación Android permite controlarlo por Wi-Fi: un ESP32 acciona la compuerta, mide el nivel del depósito y se comunica con la app mediante Firebase.
 
 ## Funcionalidades
-* Inicio de sesión, bloqueo al 3er intento, roles y auditoría.
-* Dispensado manual con confirmación del dispositivo y consulta del sensor.
-* Horarios ejecutados por el ESP32 con su reloj, aun sin Internet.
-* Reconexión automática y almacenamiento temporal en el teléfono (SQLite) y en el ESP32 (flash).
-* Mensajes firmados con HMAC-SHA256 sobre HTTPS/TLS.
+* Inicio de sesión con roles (administrador y usuario), bloqueo al tercer intento fallido y auditoría.
+* Dispensado manual de 30, 50 o 100 g, con confirmación del dispositivo.
+* Consulta del nivel de alimento mediante un sensor ultrasónico.
+* Horarios programados que el ESP32 ejecuta con su propio reloj, incluso sin Internet.
+* Historial de dispensados y almacenamiento temporal cuando no hay conexión.
+* Panel de administrador para habilitar el equipo, desbloquear cuentas y revisar la actividad.
+* Comunicación sobre HTTPS/TLS con mensajes firmados (HMAC-SHA256).
 
-Los horarios guardados con la versión anterior (Firestore) deben crearse de nuevo.
-Las cuentas de prueba se entregan por privado: no se publican contraseñas en el repositorio.
+## Tecnologías
+* **App:** Android (Kotlin + XML) y SQLite.
+* **Nube:** Firebase Authentication, Realtime Database y Firestore.
+* **Hardware:** ESP32 DevKit V1, sensor HC-SR04, servo SG90 y reloj RTC DS1302.
+
+## Cuentas de prueba
+
+| Rol | Correo | Contraseña |
+| :--- | :--- | :--- |
+| Administrador | `admin@test.com` | `123456` |
+| Usuario | `usuario@test.com` | `123456` |

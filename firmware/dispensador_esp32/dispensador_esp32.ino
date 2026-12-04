@@ -1,5 +1,5 @@
 /*
-  Dispensador Smart - Firmware ESP32 (Evaluacion 3)
+  Dispensador Smart - Firmware ESP32
   ESP32 DevKit V1 + HC-SR04 + servo SG90 + RTC MH (DS1302) + Firebase Realtime Database
 
   Bibliotecas (Gestor de bibliotecas de Arduino IDE):
@@ -44,9 +44,9 @@ const char* ZONA_HORARIA = "<-04>4<-03>,M9.1.6/24,M4.1.6/24";  // America/Santia
 const unsigned long CADA_COMANDO_MS = 2000;
 const unsigned long CADA_HORARIOS_MS = 30000;
 const unsigned long CADA_TELEMETRIA_MS = 20000;
-const long VIGENCIA_ORDEN_S = 120;   // una orden mas antigua se rechaza
-const int VENTANA_HORARIO_MIN = 3;   // margen para ejecutar un horario
-const int MAX_PENDIENTES = 30;       // eventos guardados sin conexion
+const long VIGENCIA_ORDEN_S = 120;  // una orden mas antigua se rechaza
+const int VENTANA_HORARIO_MIN = 3;  // margen para ejecutar un horario
+const int MAX_PENDIENTES = 30;  // eventos guardados sin conexion
 const int MAX_HORARIOS = 10;
 const time_t HORA_MINIMA = 1750000000;  // antes de esto, el reloj no es confiable
 
