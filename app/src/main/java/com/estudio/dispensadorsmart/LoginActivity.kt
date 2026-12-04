@@ -49,11 +49,11 @@ class LoginActivity : AppCompatActivity() {
             verificarYEntrar(correo, password)
         }
 
-        // RF-04: Recuperación de contraseña mediante Firebase Auth
+        // Recuperación de contraseña mediante Firebase Auth
         btnRecuperar.setOnClickListener {
             val correo = etCorreo.text.toString().trim().lowercase()
             if (correo.isEmpty()) {
-                tvEstadoLogin.text = "Escribe tu correo arriba para enviarte el enlace."
+                tvEstadoLogin.text = "Escribe tu correo para enviarte el enlace."
                 return@setOnClickListener
             }
 
@@ -92,7 +92,7 @@ class LoginActivity : AppCompatActivity() {
                 return@addOnSuccessListener
             }
 
-            // RF-01: Validar credenciales con Firebase Auth
+            // Validar credenciales con Firebase Auth
             auth.signInWithEmailAndPassword(correo, password).addOnCompleteListener { task ->
                 btnLogin.isEnabled = true
 
@@ -101,14 +101,14 @@ class LoginActivity : AppCompatActivity() {
                     docRef.update("intentos_fallidos", 0)
                     tvEstadoLogin.text = ""
 
-                    // RF-05: Pasar el rol y correo a la pantalla principal
+                    // Pasar el rol y correo a la pantalla principal
                     val intent = Intent(this, MainActivity::class.java)
                     intent.putExtra("ROL_USUARIO", rol)
                     intent.putExtra("CORREO_USUARIO", correo)
                     startActivity(intent)
                     finish()
                 } else {
-                    // RF-02 y RF-03: Contabilizar intento fallido
+                    // Contabilizar intento fallido
                     val nuevosIntentos = intentosActuales + 1
                     if (nuevosIntentos >= 3) {
                         docRef.update(mapOf("intentos_fallidos" to 3, "bloqueado" to true))

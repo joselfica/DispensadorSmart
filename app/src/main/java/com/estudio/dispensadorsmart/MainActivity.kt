@@ -70,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         respetarBarrasDelSistema()
 
-        // Pedir permiso de notificaciones en Android 13+ (RF-13)
+        // Pedir permiso de notificaciones en Android 13+
         pedirPermisoNotificaciones()
 
         // Recuperar datos enviados desde LoginActivity
@@ -95,10 +95,10 @@ class MainActivity : AppCompatActivity() {
         tvNivelAlimento.text = getSharedPreferences("estado", MODE_PRIVATE)
             .getString("nivel", "Depósito: sin datos todavía")
 
-        // RF-05: Mostrar botón Panel Admin solo si el rol es "admin"
+        // Mostrar botón Panel Admin solo si el rol es "admin"
         btnPanelAdmin.visibility = if (rolUsuario == "admin") View.VISIBLE else View.GONE
 
-        // RF-10: Configurar selector de porciones
+        // Configurar selector de porciones
         val opcionesPorcion = arrayOf("30g (Porción pequeña)", "50g (Porción mediana)", "100g (Porción grande)")
         spPorcion.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, opcionesPorcion)
 
@@ -271,7 +271,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun avisar(mensaje: String) = Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show()
 
-    // RF-13: Notificación local
+    // Notificación local
     private fun lanzarNotificacionLocal(titulo: String, mensaje: String) {
         val channelId = "canal_dispensador_smart"
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -41,7 +41,7 @@ class AdminActivity : AppCompatActivity() {
         adapterUsuarios = ArrayAdapter(this, R.layout.item_lista_tarjeta, listaVisualUsuarios)
         lvUsuarios.adapter = adapterUsuarios
 
-        // RF-07: habilitar o deshabilitar el equipo (el estado "En línea" lo informa el ESP32)
+        // Habilitar o deshabilitar el equipo (el estado "En línea" lo informa el ESP32)
         rtdb.child("config").child("habilitado").get().addOnSuccessListener { snapshot ->
             mostrarHabilitado(snapshot.getValue(Boolean::class.java) ?: true)
         }
@@ -56,12 +56,12 @@ class AdminActivity : AppCompatActivity() {
                 }
         }
 
-        // RF-07: Acceso a ajustes de red del teléfono
+        // Acceso a ajustes de red del teléfono
         btnAjustesWifi.setOnClickListener {
             startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
         }
 
-        // RF-06: Cargar usuarios y permitir desbloquear al tocar
+        // Cargar usuarios y permitir desbloquear al tocar
         cargarUsuarios()
 
         lvUsuarios.setOnItemClickListener { _, _, position, _ ->
@@ -92,7 +92,7 @@ class AdminActivity : AppCompatActivity() {
                 .show()
         }
 
-        // RF-06: Resumen de actividad general
+        // Resumen de actividad general
         cargarResumenActividad()
 
         btnVolverAdmin.setOnClickListener { finish() }
